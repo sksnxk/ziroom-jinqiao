@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>上海9号线 · 金桥站周边自如房源地图（在线实时版）</title>
+<style>
+  :root{
+    --page:#f9f9f7;
+    --surface:#fcfcfb;
+    --white:#ffffff;
+    --ink:#0b0b0b;
+    --ink-2:#52514e;
+    --ink-3:#898781;
+    --hairline:#e1e0d9;
+    --border:rgba(11,11,11,.10);
+    --accent:#eb6834;
+    --metro:#66a9c9;
+    --hw-red:#c7000b;
+    --link:#2a78d6;
+    --good:#006300;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--page);color:var(--ink);font-size:14px;line-height:1.6;
+  }
+  a{color:var(--link);text-decoration:none}
+  a:hover{text-decoration:underline}
+  button{font-family:inherit}
+
+  /* ===== 正文 ===== */
+  .main{max-width:1200px;margin:30px auto 44px;padding:0 20px}
+  .doc{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:30px 34px 26px}
+  .doc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .doc h1{font-size:25px;font-weight:700;letter-spacing:.2px}
+  .doc .subtitle{margin-top:8px;font-size:14px;color:var(--ink-2)}
+  .meta{margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .badge{font-size:12px;color:#b34a1f;background:#fdf0e9;border:1px solid #f6d8c8;border-radius:999px;padding:3px 12px}
+  .meta .upd{font-size:12.5px;color:var(--ink-3)}
+  .meta .ver{font-size:12px;color:#006300;background:#eef8ee;border:1px solid #c6e6c6;border-radius:6px;padding:2px 8px;font-weight:600}
+
+  /* 刷新与状态栏 */
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .btn-refresh{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--accent);color:#fff;border:none;border-radius:8px;
+    padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;
+    transition:opacity .15s,transform .1s;
+  }
+  .btn-refresh:hover{opacity:.92}
+  .btn-refresh:active{transform:scale(.98)}
+  .btn-refresh:disabled{opacity:.6;cursor:not-allowed}
+  .btn-refresh .spin{display:inline-block}
+  .btn-refresh.loading .spin{animation:rot 1s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  .progress-bar{
+    margin-top:12px;background:#f5f7fa;border:1px solid var(--hairline);
+    border-radius:8px;padding:9px 14px;font-size:13px;color:var(--ink-2);
+    display:flex;align-items:center;gap:12px;
+  }
+  .progress-bar[hidden]{display:none}
+  .prog-track{flex:1;height:6px;background:#e6e8ec;border-radius:999px;overflow:hidden;min-width:120px}
+  .prog-fill{height:100%;background:var(--accent);width:0%;transition:width .25s ease}
+
+  /* 筛选条 */
+  .filter-bar{margin-top:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .filter-label{font-size:12.5px;color:var(--ink-3);margin-right:2px}
+  .pill-btn{
+    font-size:12.5px;color:var(--ink-2);background:var(--white);
+    border:1px solid var(--hairline);border-radius:999px;padding:4px 14px;
+    cursor:pointer;transition:all .15s;
+  }
+  .pill-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .pill-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+
+  /* ===== 统计卡片 ===== */
+  .stats{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .tile{background:var(--white);border:1px solid var(--hairline);border-radius:10px;padding:16px 18px 14px}
+  .tile .v{font-size:30px;font-weight:650;line-height:1.15;letter-spacing:.2px}
+  .tile .v small{font-size:15px;font-weight:600;color:var(--ink-2)}
+  .tile .l{margin-top:2px;font-size:13px;color:var(--ink-2)}
+
+  /* ===== 地图区 ===== */
+  .map-sec{margin-top:28px}
+  .map-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .map-head h2{font-size:16.5px;font-weight:700}
+  .map-head .sub{font-size:12.5px;color:var(--ink-3)}
+  .legend{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ink-2)}
+  .legend .item{display:flex;align-items:center;gap:5px}
+  .legend i{display:inline-block;border-radius:50%;background:var(--accent)}
+  .hint{margin-top:10px;font-size:13px;color:var(--ink-2);background:#f5f7fa;border-radius:8px;padding:9px 14px}
+  .map-card{margin-top:12px;background:var(--white);border:1px solid var(--hairline);border-radius:12px;padding:12px 12px 14px;position:relative}
+  .map-scroll{overflow-x:auto;border-radius:8px;background:#f6f9fb;
+    background-image:radial-gradient(#e6edf3 1px,transparent 1px);background-size:26px 26px}
+  #metroSvg{display:block;width:100%;min-width:920px;height:auto}
+  #resetBtn{position:absolute;top:20px;right:22px;font-size:12.5px;color:var(--ink-2);background:var(--white);
+    border:1px solid var(--hairline);border-radius:999px;padding:4px 14px;cursor:pointer;box-shadow:0 1px 4px rgba(11,11,11,.06)}
+  #resetBtn:hover{color:var(--hw-red);border-color:#eec9c9}
+
+  /* 站点与气泡 */
+  #zoomLayer{transform-box:view-box;transform-origin:0 0;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+  @media (prefers-reduced-motion:reduce){#zoomLayer{transition:none}}
+  .metro-line{fill:var(--metro)}
+  .dir{font-size:11.5px;fill:var(--ink-3)}
+  .st{cursor:pointer;outline:none;transition:opacity .3s}
+  .st .bubble{fill:var(--accent);stroke:var(--white);stroke-width:2;transition:stroke-width .15s}
+  .st:hover .bubble,.st:focus-visible .bubble{stroke-width:3.5}
+  .st:hover{filter:drop-shadow(0 2px 5px rgba(235,104,52,.45))}
+  .st-name{font-size:13.5px;font-weight:600;fill:var(--ink)}
+  .st-stat{font-size:10.5px;fill:var(--ink-2)}
+  .st-count{font-size:11px;font-weight:700;fill:#ffffff}
+  .center-ring{fill:none;stroke:var(--hw-red);stroke-width:1.5;stroke-dasharray:4 3}
+  .center-pill-bg{fill:var(--hw-red)}
+  .center-pill-tx{font-size:10.5px;font-weight:600;fill:#ffffff}
+  .focus-ring{fill:none;stroke:var(--ink-3);stroke-width:1.5;stroke-dasharray:5 4;opacity:0;
+    transition:opacity .4s;vector-effect:non-scaling-stroke}
+  #metroSvg.focused .st:not(.active){opacity:.28}
+  #tip{position:absolute;z-index:5;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;
+    border-radius:6px;padding:4px 10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+
+  /* 详情面板 */
+  #detailPanel{margin-top:12px;border-radius:10px;font-size:13.5px}
+  #detailPanel .dp-idle{display:block;color:var(--ink-3);background:#fafaf8;border:1px dashed var(--hairline);
+    border-radius:10px;padding:10px 16px}
+  #detailPanel.active{background:var(--white);border:1px solid var(--hairline);padding:16px 18px;
+    box-shadow:0 2px 10px rgba(11,11,11,.05)}
+  .dp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dp-loc{font-size:15.5px;font-weight:700}
+  .dp-center{font-size:11px;font-weight:600;color:var(--hw-red);border:1px solid #eec9c9;border-radius:999px;
+    padding:1px 8px;margin-left:4px;vertical-align:1px}
+  .dp-close{margin-left:auto;font-size:12.5px;color:var(--ink-3);background:none;border:none;cursor:pointer}
+  .dp-close:hover{color:var(--hw-red)}
+  .dp-stats{margin-top:6px;color:var(--ink-2)}
+  .dp-stats b{color:var(--ink);font-weight:650}
+
+  .dp-tools{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dp-search{
+    flex:1;min-width:180px;max-width:280px;border:1px solid var(--hairline);
+    border-radius:6px;padding:5px 10px;font-size:12.5px;outline:none;background:var(--surface);
+  }
+  .dp-search:focus{border-color:var(--accent);background:#fff}
+  .dp-sort{font-size:12px;color:var(--ink-2);background:#f5f7fa;border:1px solid var(--hairline);
+    border-radius:6px;padding:4px 10px;cursor:pointer}
+  .dp-sort.active{background:#fdf0e9;color:#b34a1f;border-color:#f6d8c8;font-weight:600}
+
+  .dp-list{margin-top:10px;list-style:none;max-height:420px;overflow:auto;border-top:1px solid var(--hairline)}
+  .dp-comm{border-bottom:1px solid var(--hairline)}
+  .dp-comm-row{
+    display:flex;align-items:center;gap:12px;padding:9px 6px;font-size:13.5px;
+    cursor:pointer;transition:background .12s;border-radius:6px;
+  }
+  .dp-comm-row:hover{background:#faf8f5}
+  .dp-arrow{font-size:11px;color:var(--ink-3);width:14px;transition:transform .15s;display:inline-block}
+  .dp-comm.open .dp-arrow{transform:rotate(90deg);color:var(--accent)}
+  .dp-cname{flex:1;color:var(--ink);font-weight:500}
+  .dp-cnum{color:var(--ink-2);font-size:12.5px;background:#f5f5f2;border-radius:999px;padding:1px 9px}
+  .dp-cprice{color:#b34a1f;font-weight:600;min-width:130px;text-align:right;font-size:13px}
+
+  .dp-rooms{display:none;padding:4px 6px 10px 24px}
+  .dp-comm.open .dp-rooms{display:block}
+  .room-item{
+    display:flex;align-items:center;gap:10px;padding:7px 10px;margin-top:5px;
+    background:#fafaf8;border:1px solid var(--hairline);border-radius:8px;font-size:12.5px;flex-wrap:wrap;
+  }
+  .room-item:hover{border-color:#f1c7b3;background:#fffbf8}
+  .room-type{
+    font-size:11px;font-weight:600;padding:1px 7px;border-radius:4px;flex:none;
+    color:#b34a1f;background:#fdf0e9;
+  }
+  .room-type.whole{color:#1f5fa8;background:#eaf2fc}
+  .room-title{font-weight:600;color:var(--ink);min-width:140px}
+  .room-meta{color:var(--ink-2);flex:1;min-width:160px}
+  .room-price{font-weight:700;color:var(--accent);font-size:13.5px;white-space:nowrap}
+  .room-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .room-copy{
+    font-size:11.5px;color:var(--ink-2);background:var(--white);border:1px solid var(--hairline);
+    border-radius:5px;padding:2px 8px;cursor:pointer;
+  }
+  .room-copy:hover{border-color:var(--accent);color:var(--accent)}
+  .room-link{font-size:12px;font-weight:600;white-space:nowrap}
+  .dp-note{margin-top:10px;font-size:12.5px;color:var(--ink-3);background:#f5f7fa;border-radius:8px;padding:8px 12px}
+
+  /* ===== 分节标题 ===== */
+  .sec{margin-top:34px}
+  .sec>h2{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .sec .intro{margin-top:6px;font-size:13px;color:var(--ink-2)}
+  .h3{margin:22px 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .h3::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--hw-red);flex:none}
+
+  /* ===== 管家卡片 ===== */
+  .agents{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px}
+  .agent{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--hairline);
+    border-radius:10px;padding:13px 15px}
+  .agent .face{width:40px;height:40px;border-radius:50%;flex:none;background:linear-gradient(135deg,#ffb26b,var(--accent));
+    color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+  .agent .who{flex:1;min-width:0}
+  .agent .who .nm{font-size:14.5px;font-weight:600}
+  .agent .who .ph{font-size:14px;margin-top:1px}
+  .agent .who .ph a{font-weight:650;letter-spacing:.3px}
+
+  /* ===== 产品卡片 ===== */
+  .prods{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .prod{background:var(--white);border:1px solid var(--hairline);border-radius:10px;padding:16px 18px}
+  .prod .tit{display:flex;align-items:center;gap:8px}
+  .prod .tit b{font-size:15.5px}
+  .prod .pill{font-size:11.5px;font-weight:600;color:#b34a1f;background:#fdf0e9;border-radius:999px;padding:2px 10px}
+  .prod .tag{margin-top:6px;font-size:12.5px;color:var(--ink-2)}
+  .prod ul{margin-top:10px;border-top:1px solid var(--hairline);padding-top:9px;list-style:none}
+  .prod li{font-size:12.5px;color:var(--ink-2);padding:2.5px 0 2.5px 14px;position:relative}
+  .prod li::before{content:"";position:absolute;left:2px;top:11px;width:5px;height:5px;border-radius:50%;background:var(--ink-3)}
+
+  /* ===== 公寓表格 ===== */
+  table.apt{margin-top:14px;width:100%;border-collapse:collapse;background:var(--white);
+    border:1px solid var(--hairline);border-radius:10px;overflow:hidden;font-size:13.5px}
+  .apt th,.apt td{border:1px solid var(--hairline);padding:11px 16px;text-align:left;vertical-align:top}
+  .apt thead th{background:#f3f4f6;font-weight:600;color:var(--ink-2);font-size:13px}
+  .apt td.type{background:#fafaf8;font-weight:600;white-space:nowrap}
+  .apt .anm{font-weight:600}
+  .apt .asub{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}
+  .apt .dash{color:var(--ink-3)}
+
+  /* ===== 权益 ===== */
+  .benefits{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .bene{background:var(--white);border:1px solid var(--hairline);border-radius:10px;padding:16px 18px}
+  .bene .bh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .bene .bh b{font-size:15px}
+  .bene .bh .tag{font-size:11.5px;font-weight:600;color:#b34a1f;background:#fdf0e9;border-radius:999px;padding:2px 10px}
+  .bene .bh .tag.red{color:var(--hw-red);background:#fdecec;border-color:#f5c9c9}
+  .bene ul{margin-top:10px;list-style:none}
+  .bene li{padding:4.5px 0 4.5px 22px;position:relative;font-size:13.5px}
+  .bene li::before{content:"✓";position:absolute;left:2px;color:var(--good);font-weight:700}
+  .svcs{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+  .svc{background:#f7f8f9;border-radius:10px;padding:12px 14px}
+  .svc .st1{font-size:13.5px;font-weight:600}
+  .svc .st2{font-size:12px;color:var(--ink-2);margin-top:2px}
+
+  /* ===== 认证流程 ===== */
+  .steps{margin-top:14px;background:var(--white);border:1px solid var(--hairline);border-radius:10px;padding:18px 22px}
+  .steps ol{list-style:none}
+  .steps li{display:flex;gap:14px;padding:8px 0;font-size:13.5px}
+  .steps .no{width:24px;height:24px;border-radius:50%;background:var(--hw-red);color:#fff;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;margin-top:1px}
+  .notice{margin-top:6px;background:#f5f7fa;border-radius:8px;padding:11px 15px;font-size:13px;color:var(--ink-2)}
+  .contact-line{margin-top:12px;font-size:13.5px;color:var(--ink-2)}
+  .contact-line a{font-weight:650}
+
+  /* ===== 文末 ===== */
+  .doc-foot{margin-top:34px;border-top:1px solid var(--hairline);padding-top:14px}
+  .doc-foot .p1{font-size:13px;color:var(--ink-2)}
+  .doc-foot .p2{margin-top:3px;font-size:12.5px;color:var(--ink-3)}
+
+  @media (max-width:900px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .prods{grid-template-columns:1fr}
+    .benefits{grid-template-columns:1fr}
+    .doc{padding:22px 18px}
+  }
+</style>
+</head>
+<body>
+
+<div class="main">
+  <article class="doc">
+    <div class="doc-head">
+      <div>
+        <h1>上海9号线 · 金桥站周边自如房源地图</h1>
+        <p class="subtitle">以金桥站为中心，前后各 5 站 · 共 12 个站点 · 实时房源分布、小区明细与直达链接</p>
+      </div>
+      <div class="toolbar">
+        <button id="refreshBtn" class="btn-refresh" type="button">
+          <span class="spin">↻</span><span id="refreshText">刷新实时数据</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="meta">
+      <span class="badge">信息来源自如 · 仅做信息整合 · 无倾向性推荐</span>
+      <span class="upd" id="updatedAt">正在加载实时数据...</span>
+      <span class="ver" id="modeBadge">在线实时版</span>
+    </div>
+
+    <div id="progressBar" class="progress-bar" hidden>
+      <span id="progressText">正在从自如抓取数据...</span>
+      <div class="prog-track"><div id="progressFill" class="prog-fill"></div></div>
+    </div>
+
+    <!-- 租赁方式筛选 -->
+    <div class="filter-bar">
+      <span class="filter-label">租赁方式：</span>
+      <button class="pill-btn active" data-type="all" type="button">全部房源</button>
+      <button class="pill-btn" data-type="合租" type="button">仅看合租</button>
+      <button class="pill-btn" data-type="整租" type="button">仅看整租</button>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats">
+      <div class="tile"><div class="v" id="statTotal">—</div><div class="l">周边房源总数（套）</div></div>
+      <div class="tile"><div class="v" id="statMin">—</div><div class="l">最低起租价（元/月）</div></div>
+      <div class="tile"><div class="v" id="statMax">—</div><div class="l">最高起租价（元/月）</div></div>
+      <div class="tile"><div class="v" id="statStations">12</div><div class="l">覆盖站点数</div></div>
+    </div>
+
+    <!-- 线路示意图 -->
+    <section class="map-sec">
+      <div class="map-head">
+        <h2>线路示意图（实时数据）</h2>
+        <span class="sub">气泡大小表示房源数量</span>
+        <div class="legend">
+          <span class="item"><i style="width:10px;height:10px"></i>房源较少</span>
+          <span class="item"><i style="width:15px;height:15px"></i>中等</span>
+          <span class="item"><i style="width:20px;height:20px"></i>房源较多</span>
+        </div>
+      </div>
+      <p class="hint">点击任意站点气泡 → 地图放大聚焦该站，下方展开全部小区明细；点击小区可展开具体房源，复制编号可在自如 APP / 小程序直接搜索对应房源</p>
+      <div class="map-card">
+        <button id="resetBtn" type="button" hidden>重置视图</button>
+        <div class="map-scroll">
+          <svg id="metroSvg" viewBox="0 0 1200 400" role="img"
+               aria-label="上海地铁9号线东段12个站点自如房源分布示意图，气泡大小表示房源数量，点击站点可查看详情">
+            <g id="zoomLayer">
+              <rect class="metro-line" x="92" y="195" width="1016" height="10" rx="5"></rect>
+              <text class="dir" x="12" y="204">← 往市区</text>
+              <text class="dir" x="1188" y="204" text-anchor="end">往曹路 →</text>
+              <circle id="focusRing" class="focus-ring" r="95" cx="0" cy="0"></circle>
+              <g id="stationsG"></g>
+            </g>
+          </svg>
+        </div>
+        <div id="detailPanel"></div>
+      </div>
+    </section>
+
+    <!-- 产品简介 -->
+    <section class="sec" id="products">
+      <h2>自如房源产品简介</h2>
+
+      <div class="h3">一、自如分散式房源产品</div>
+      <div class="prods">
+        <div class="prod">
+          <div class="tit"><b>自如友家 7.0</b><span class="pill">合租</span></div>
+          <div class="tag">致敬百年包豪斯 · 毕业职场的友邻生活</div>
+          <ul><li>5 种风格：心湖、松涛、慕斯、青柠、橄榄</li></ul>
+        </div>
+        <div class="prod">
+          <div class="tit"><b>自如心舍 3.0</b><span class="pill">整租</span></div>
+          <div class="tag">艺术智能整装产品 · 二人相遇独立空间</div>
+          <ul>
+            <li>2 种风格：简爱 · 温柔的极简、清语 · 自然的轮廓</li>
+            <li>整租 1~3 居室</li>
+          </ul>
+        </div>
+        <div class="prod">
+          <div class="tit"><b>曼舍 MAISON</b><span class="pill">高端</span></div>
+          <div class="tag">租豪宅选曼舍，豪宅委托选曼舍</div>
+          <ul>
+            <li>13 年 · 北京 / 上海 / 深圳铂金地段</li>
+            <li>3000+ 套高端租赁住宅 · 1万+ 企业家、艺术家用户</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="h3">二、集中式公寓 · 自如寓</div>
+      <table class="apt">
+        <thead>
+          <tr><th style="width:110px">类型</th><th>高档</th><th>中档</th><th>经济型</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="type">长租产品</td>
+            <td><span class="anm">曼寓</span><span class="asub">服务式公寓</span>
+                <span class="anm">自如寓 Prime</span><span class="asub">设计师公寓</span></td>
+            <td><span class="anm">自如寓</span><span class="asub">白领精品公寓</span>
+                <span class="anm">自如里</span><span class="asub">大型租赁社区</span></td>
+            <td><span class="anm">自如友寓 / Lite</span><span class="asub">青年社交公寓</span>
+                <span class="anm">城市之光</span><span class="asub">企业职住公寓</span></td>
+          </tr>
+          <tr>
+            <td class="type">中短租产品</td>
+            <td class="dash">—</td>
+            <td><span class="anm">Stay</span><span class="asub">短租公寓</span></td>
+            <td><span class="anm">自如驿</span><span class="asub">青年旅行驿站</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="h3">三、基础租住服务</div>
+      <div class="svcs">
+        <div class="svc"><div class="st1">免费网络</div><div class="st2">每间房 WiFi 覆盖</div></div>
+        <div class="svc"><div class="st1">免费保洁</div><div class="st2">每月公共区域保洁</div></div>
+        <div class="svc"><div class="st1">免费维修</div><div class="st2">专业团队上门</div></div>
+        <div class="svc"><div class="st1">灵活付款</div><div class="st2">月付 / 季付</div></div>
+        <div class="svc"><div class="st1">云管家</div><div class="st2">7×24h 在线</div></div>
+      </div>
+    </section>
+
+    <!-- 文末 -->
+    <div class="doc-foot">
+      <div class="p1">信息来源自如，仅做信息整合，无倾向性推荐。</div>
+      <div class="p2" id="footUpdated">数据更新时间：—</div>
+    </div>
+  </article>
+</div>
+
+<script>
+"use strict";
+/*__EMBEDDED_DATA_SLOT__*/
+
+var NS = "http://www.w3.org/2000/svg";
+var LINE_Y = 200, X0 = 120, X1 = 1080;
+var R_MIN = 13, R_MAX = 24;
+var FOCUS_K = 2.2, CX = 600, CY = 200;
+
+var svg = document.getElementById("metroSvg");
+var layer = document.getElementById("zoomLayer");
+var stationsG = document.getElementById("stationsG");
+var focusRing = document.getElementById("focusRing");
+var panel = document.getElementById("detailPanel");
+var resetBtn = document.getElementById("resetBtn");
+var refreshBtn = document.getElementById("refreshBtn");
+var refreshText = document.getElementById("refreshText");
+var progressBar = document.getElementById("progressBar");
+var progressText = document.getElementById("progressText");
+var progressFill = document.getElementById("progressFill");
+
+var tip = document.createElement("div");
+tip.id = "tip"; tip.hidden = true;
+document.querySelector(".map-card").appendChild(tip);
+
+var RAW_DATA = null;
+var VIEW_STATIONS = [];
+var activeStationId = null;
+var filterType = "all";       // "all" | "合租" | "整租"
+var commSort = "count";       // "count" | "price"
+var commQuery = "";
+var pollTimer = null;
+var runMode = "server";       // "server" | "static" | "embedded"
+
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function el(name, attrs, parent){
+  var e = document.createElementNS(NS, name);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function computeViewData(){
+  if (!RAW_DATA || !RAW_DATA.stations) return;
+  var stations = RAW_DATA.stations.map(function(st){
+    var comms = [];
+    var allPrices = [];
+    var totalCount = 0;
+    (st.communities || []).forEach(function(c){
+      var rooms = (c.rooms || []).filter(function(r){
+        return filterType === "all" || (r.type && r.type.indexOf(filterType) !== -1);
+      });
+      if (!rooms.length) return;
+      var prices = rooms.map(function(r){ return r.price; });
+      totalCount += rooms.length;
+      allPrices = allPrices.concat(prices);
+      comms.push({
+        name: c.name,
+        count: rooms.length,
+        price: Math.min.apply(null, prices),
+        max_price: Math.max.apply(null, prices),
+        rooms: rooms
+      });
+    });
+    return {
+      id: st.id,
+      name: st.name,
+      full: st.full,
+      center: !!st.center,
+      count: totalCount,
+      price: allPrices.length ? Math.min.apply(null, allPrices) : 0,
+      max_price: allPrices.length ? Math.max.apply(null, allPrices) : 0,
+      communities: comms
+    };
+  });
+
+  VIEW_STATIONS = stations;
+
+  var allMin = Infinity, allMax = 0, sumCount = 0;
+  stations.forEach(function(s){
+    sumCount += s.count;
+    if (s.price > 0 && s.price < allMin) allMin = s.price;
+    if (s.max_price > allMax) allMax = s.max_price;
+  });
+  document.getElementById("statTotal").textContent = sumCount.toLocaleString();
+  document.getElementById("statMin").textContent = allMin < Infinity ? allMin.toLocaleString() : "—";
+  document.getElementById("statMax").textContent = allMax > 0 ? allMax.toLocaleString() : "—";
+  document.getElementById("statStations").textContent = stations.length;
+
+  var upd = RAW_DATA.updated_at || "—";
+  document.getElementById("updatedAt").textContent = "数据更新于 " + upd + "（自如实时抓取）";
+  document.getElementById("footUpdated").textContent = "数据更新时间：" + upd;
+
+  renderMap();
+  if (activeStationId){
+    var st = VIEW_STATIONS.find(function(s){ return s.id === activeStationId; });
+    if (st) focusStation(st, true);
+  } else {
+    renderIdle();
+  }
+}
+
+function renderMap(){
+  stationsG.innerHTML = "";
+  var counts = VIEW_STATIONS.map(function(s){ return s.count; });
+  var cMin = Math.min.apply(null, counts);
+  var cMax = Math.max.apply(null, counts);
+  function radiusOf(c){
+    if (cMax <= cMin) return (R_MIN + R_MAX) / 2;
+    return R_MIN + (c - cMin) * (R_MAX - R_MIN) / (cMax - cMin);
+  }
+
+  VIEW_STATIONS.forEach(function(s, i){
+    s.x = X0 + i * (X1 - X0) / Math.max(1, VIEW_STATIONS.length - 1);
+    s.r = radiusOf(s.count);
+    s.above = (i % 2 === 0);
+
+    var g = el("g", {"class":"st" + (s.center ? " center" : ""), tabindex:"0", role:"button"}, stationsG);
+    s.g = g;
+    var priceLabel = s.price > 0 ? ("¥" + s.price + "起") : "暂无";
+    g.setAttribute("aria-label", s.full + "，" + s.count + " 套，起租价 " + priceLabel);
+
+    var nameY = s.above ? LINE_Y - 58 : LINE_Y + 46;
+    var statY = s.above ? LINE_Y - 41 : LINE_Y + 63;
+    var t1 = el("text", {"class":"st-name", x:s.x, y:nameY, "text-anchor":"middle"}, g);
+    t1.textContent = s.name;
+    var t2 = el("text", {"class":"st-stat", x:s.x, y:statY, "text-anchor":"middle"}, g);
+    t2.textContent = s.count + "套 " + priceLabel;
+
+    el("circle", {"class":"bubble", cx:s.x, cy:LINE_Y, r:s.r}, g);
+    var ct = el("text", {"class":"st-count", x:s.x, y:LINE_Y + 4, "text-anchor":"middle"}, g);
+    ct.textContent = s.count;
+
+    if (s.center){
+      el("circle", {"class":"center-ring", cx:s.x, cy:LINE_Y, r:s.r + 8}, g);
+      el("rect", {"class":"center-pill-bg", x:s.x - 24, y:LINE_Y + s.r + 11, width:48, height:17, rx:8.5}, g);
+      var pt = el("text", {"class":"center-pill-tx", x:s.x, y:LINE_Y + s.r + 23.5, "text-anchor":"middle"}, g);
+      pt.textContent = "中心站";
+    }
+
+    g.addEventListener("click", function(ev){ ev.stopPropagation(); focusStation(s); });
+    g.addEventListener("keydown", function(ev){
+      if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); focusStation(s); }
+    });
+    g.addEventListener("mouseenter", function(){
+      tip.textContent = s.full + " · " + s.count + " 套 · " + (s.price > 0 ? ("¥" + s.price + "/月起") : "暂无房源");
+      tip.hidden = false;
+    });
+    g.addEventListener("mousemove", function(ev){
+      var rect = document.querySelector(".map-card").getBoundingClientRect();
+      tip.style.left = Math.min(ev.clientX - rect.left + 14, rect.width - tip.offsetWidth - 6) + "px";
+      tip.style.top  = (ev.clientY - rect.top - 30) + "px";
+    });
+    g.addEventListener("mouseleave", function(){ tip.hidden = true; });
+  });
+}
+
+function focusStation(st, keepSearch){
+  activeStationId = st.id;
+  if (!keepSearch) commQuery = "";
+  svg.classList.add("focused");
+  VIEW_STATIONS.forEach(function(s){ if (s.g) s.g.classList.toggle("active", s.id === st.id); });
+  layer.style.transform = "translate(" + CX + "px," + CY + "px) scale(" + FOCUS_K + ") translate(" + (-st.x) + "px," + (-LINE_Y) + "px)";
+  focusRing.setAttribute("cx", st.x);
+  focusRing.setAttribute("cy", LINE_Y);
+  focusRing.style.opacity = 1;
+  renderPanel(st);
+  resetBtn.hidden = false;
+}
+
+function resetView(){
+  activeStationId = null;
+  commQuery = "";
+  svg.classList.remove("focused");
+  VIEW_STATIONS.forEach(function(s){ if (s.g) s.g.classList.remove("active"); });
+  layer.style.transform = "";
+  focusRing.style.opacity = 0;
+  tip.hidden = true;
+  renderIdle();
+  resetBtn.hidden = true;
+}
+
+function renderIdle(){
+  panel.classList.remove("active");
+  panel.innerHTML = '<span class="dp-idle">点击上方任意站点气泡，即可查看该站周边所有小区及具体自如房源</span>';
+}
+
+function renderPanel(st){
+  var comms = (st.communities || []).slice();
+  if (commQuery.trim()){
+    var q = commQuery.trim().toLowerCase();
+    comms = comms.filter(function(c){
+      return c.name.toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  comms.sort(function(a, b){
+    if (commSort === "price") return (a.price - b.price) || (b.count - a.count);
+    return (b.count - a.count) || (a.price - b.price);
+  });
+
+  var rangeText = st.price > 0
+    ? ("¥" + st.price.toLocaleString() + " ~ ¥" + st.max_price.toLocaleString() + "/月")
+    : "暂无";
+
+  var html =
+    '<div class="dp-head">' +
+      '<span class="dp-loc">' + esc(st.full) +
+      (st.center ? ' <span class="dp-center">中心站</span>' : '') + '</span>' +
+      '<button class="dp-close" id="dpClose" type="button">收起详情 ✕</button>' +
+    '</div>' +
+    '<div class="dp-stats">周边自如房源 <b>' + st.count + '</b> 套 · 覆盖 <b>' +
+      (st.communities ? st.communities.length : 0) + '</b> 个小区 · 租金区间 <b>' + rangeText + '</b></div>' +
+    '<div class="dp-tools">' +
+      '<input class="dp-search" id="dpSearch" type="search" placeholder="筛选小区名称..." value="' + esc(commQuery) + '">' +
+      '<button class="dp-sort' + (commSort === "count" ? " active" : "") + '" data-sort="count" type="button">按套数排序</button>' +
+      '<button class="dp-sort' + (commSort === "price" ? " active" : "") + '" data-sort="price" type="button">按起租价排序</button>' +
+    '</div>';
+
+  if (comms.length){
+    html += '<ul class="dp-list">' + comms.map(function(c, idx){
+      var pr = c.price === c.max_price
+        ? ("¥" + c.price.toLocaleString() + "/月")
+        : ("¥" + c.price.toLocaleString() + " ~ ¥" + c.max_price.toLocaleString());
+      var roomsHtml = c.rooms.map(function(r){
+        var isWhole = r.type && r.type.indexOf("整租") !== -1;
+        var parts = [];
+        if (r.area) parts.push(r.area + "㎡");
+        if (r.face) parts.push("朝" + r.face);
+        if (r.floor) parts.push(r.floor);
+        if (r.subway) parts.push(r.subway);
+        var copyVal = r.code || r.name;
+        var searchUrl = "https://m.ziroom.com/SH/search?keywords=" + encodeURIComponent(c.name);
+        return (
+          '<div class="room-item">' +
+            '<span class="room-type' + (isWhole ? " whole" : "") + '">' + esc(r.type) + '</span>' +
+            '<span class="room-title">' + esc(r.name) + '</span>' +
+            '<span class="room-meta">' + esc(parts.join(" · ")) + '</span>' +
+            '<span class="room-price">¥' + r.price.toLocaleString() + '/月</span>' +
+            '<span class="room-actions">' +
+              '<button class="room-copy" type="button" data-copy="' + esc(copyVal) + '" title="复制房源编号，可直接粘贴到自如APP/小程序搜索">复制编号</button>' +
+              '<a class="room-link" href="' + esc(searchUrl) + '" target="_blank" rel="noopener">搜小区 ↗</a>' +
+            '</span>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<li class="dp-comm' + (idx === 0 && comms.length <= 3 ? " open" : "") + '">' +
+          '<div class="dp-comm-row" role="button" tabindex="0">' +
+            '<span class="dp-arrow">▶</span>' +
+            '<span class="dp-cname">' + esc(c.name) + '</span>' +
+            '<span class="dp-cnum">' + c.count + ' 套</span>' +
+            '<span class="dp-cprice">' + pr + '</span>' +
+          '</div>' +
+          '<div class="dp-rooms">' + roomsHtml + '</div>' +
+        '</li>'
+      );
+    }).join("") + '</ul>';
+  } else {
+    html += '<div class="dp-note">当前筛选条件下暂无匹配小区。</div>';
+  }
+
+  panel.innerHTML = html;
+  panel.classList.add("active");
+
+  document.getElementById("dpClose").addEventListener("click", resetView);
+  var searchEl = document.getElementById("dpSearch");
+  searchEl.addEventListener("input", function(){
+    commQuery = searchEl.value;
+    renderPanel(st);
+    var s2 = document.getElementById("dpSearch");
+    if (s2){ s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); }
+  });
+  panel.querySelectorAll(".dp-sort").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      commSort = btn.getAttribute("data-sort");
+      renderPanel(st);
+    });
+  });
+  panel.querySelectorAll(".dp-comm-row").forEach(function(row){
+    var toggle = function(){ row.parentElement.classList.toggle("open"); };
+    row.addEventListener("click", toggle);
+    row.addEventListener("keydown", function(ev){
+      if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); toggle(); }
+    });
+  });
+  panel.querySelectorAll(".room-copy").forEach(function(btn){
+    btn.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      var txt = btn.getAttribute("data-copy") || "";
+      var done = function(){
+        btn.textContent = "已复制 ✓";
+        setTimeout(function(){ btn.textContent = "复制编号"; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done).catch(done);
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch(e){}
+        document.body.removeChild(ta); done();
+      }
+    });
+  });
+}
+
+/* ================= 数据加载与实时刷新 ================= */
+function setLoadingUI(loading, text, pct){
+  refreshBtn.disabled = loading;
+  refreshBtn.classList.toggle("loading", loading);
+  refreshText.textContent = loading
+    ? (runMode === "static" ? "正在拉取..." : "正在抓取...")
+    : (runMode === "static" ? "拉取最新数据" : "刷新实时数据");
+  if (loading){
+    progressBar.hidden = false;
+    progressText.textContent = text || "正在抓取自如最新房源...";
+    progressFill.style.width = (pct || 8) + "%";
+  } else {
+    progressBar.hidden = true;
+    progressFill.style.width = "0%";
+  }
+}
+
+function loadStaticData(){
+  runMode = "static";
+  document.getElementById("modeBadge").textContent = "在线版 · 每日自动更新";
+  refreshText.textContent = "拉取最新数据";
+  setLoadingUI(true, "正在加载最新房源数据...", 40);
+  fetch("./data.json?t=" + Date.now())
+    .then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(function(data){
+      setLoadingUI(false);
+      RAW_DATA = data;
+      computeViewData();
+      applyDeepLink();
+    })
+    .catch(function(err){
+      setLoadingUI(false);
+      document.getElementById("updatedAt").textContent = "加载失败：" + err;
+    });
+}
+
+function loadData(){
+  if (window.__EMBEDDED_DATA__){
+    runMode = "embedded";
+    RAW_DATA = window.__EMBEDDED_DATA__;
+    document.getElementById("modeBadge").textContent = "在线数据快照";
+    refreshBtn.hidden = true;
+    computeViewData();
+    applyDeepLink();
+    return;
+  }
+  fetch("/api/data")
+    .then(function(r){
+      if (!r.ok) throw new Error("NO_API");
+      return r.json();
+    })
+    .then(function(res){
+      runMode = "server";
+      if (res && res.stations){
+        RAW_DATA = res;
+        computeViewData();
+        applyDeepLink();
+      } else if (res && res.status === "crawling"){
+        pollStatus();
+      } else {
+        triggerRefresh();
+      }
+    })
+    .catch(function(){
+      loadStaticData();
+    });
+}
+
+function triggerRefresh(){
+  if (runMode === "static"){
+    loadStaticData();
+    return;
+  }
+  setLoadingUI(true, "正在连接自如并并发抓取 12 个站点...", 5);
+  fetch("/api/refresh", {method:"POST"})
+    .then(function(r){ return r.json(); })
+    .then(function(){ pollStatus(); })
+    .catch(function(err){
+      setLoadingUI(false);
+      alert("触发刷新失败：" + err);
+    });
+}
+
+function pollStatus(){
+  if (pollTimer) clearInterval(pollTimer);
+  var check = function(){
+    fetch("/api/status")
+      .then(function(r){ return r.json(); })
+      .then(function(st){
+        if (st.state === "crawling"){
+          var pct = st.total ? Math.max(8, Math.round(st.done * 100 / st.total)) : 10;
+          var label = st.current_station
+            ? ("正在抓取：已完成 " + st.current_station + "（" + st.done + "/" + st.total + "）")
+            : ("正在从自如实时抓取（" + st.done + "/" + st.total + "）...");
+          setLoadingUI(true, label, pct);
+        } else {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          setLoadingUI(false);
+          if (st.error){
+            document.getElementById("updatedAt").textContent = "抓取异常：" + st.error;
+          }
+          fetch("/api/data")
+            .then(function(r){ return r.json(); })
+            .then(function(data){
+              if (data && data.stations){
+                RAW_DATA = data;
+                computeViewData();
+                applyDeepLink();
+              }
+            });
+        }
+      })
+      .catch(function(){ /* 忽略单次轮询网络波动 */ });
+  };
+  check();
+  pollTimer = setInterval(check, 900);
+}
+
+var deepLinkApplied = false;
+function applyDeepLink(){
+  if (deepLinkApplied || !VIEW_STATIONS.length) return;
+  deepLinkApplied = true;
+  var q = new URLSearchParams(location.search).get("station");
+  if (!q) return;
+  var st = VIEW_STATIONS.find(function(s){ return s.id === q || s.name === q || s.full === q; });
+  if (st) setTimeout(function(){ focusStation(st); }, 250);
+}
+
+/* ================= 事件绑定 ================= */
+refreshBtn.addEventListener("click", triggerRefresh);
+resetBtn.addEventListener("click", resetView);
+svg.addEventListener("click", function(ev){
+  if (!ev.target.closest(".st")) resetView();
+});
+document.addEventListener("keydown", function(ev){
+  if (ev.key === "Escape" && activeStationId) resetView();
+});
+
+document.querySelectorAll(".pill-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    document.querySelectorAll(".pill-btn").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    filterType = btn.getAttribute("data-type");
+    computeViewData();
+  });
+});
+
+loadData();
+</script>
+</body>
+</html>
