@@ -213,7 +213,14 @@ def crawl_station(
             price = decoder.decode_price(rm.get("price"))
             if price is None or price <= 0:
                 continue
-            type_text = rm.get("type_text") or ("合租" if rm.get("type") == 1 else "整租")
+            raw_tt = str(rm.get("type_text") or "").strip()
+            base_type = "合租" if rm.get("type") == 1 else "整租"
+            if not raw_tt or raw_tt.isdigit():
+                type_text = base_type
+            elif raw_tt.endswith("1") and "合租" not in raw_tt and "整租" not in raw_tt:
+                type_text = raw_tt[:-1] + base_type
+            else:
+                type_text = raw_tt
             floor_str = ""
             if rm.get("floor") and rm.get("floor_total"):
                 floor_str = f"{rm['floor']}/{rm['floor_total']}层"

@@ -445,6 +445,12 @@ function esc(s){
     .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
+function normType(t){
+  var s = String(t == null ? "" : t).trim();
+  if (!s || /^\d+$/.test(s)) return "整租";
+  return s.replace(/1$/, "整租");
+}
+
 function el(name, attrs, parent){
   var e = document.createElementNS(NS, name);
   for (var k in attrs) e.setAttribute(k, attrs[k]);
@@ -460,7 +466,10 @@ function computeViewData(){
     var totalCount = 0;
     (st.communities || []).forEach(function(c){
       var rooms = (c.rooms || []).filter(function(r){
-        return filterType === "all" || (r.type && r.type.indexOf(filterType) !== -1);
+        if (filterType === "all") return true;
+        var t = normType(r.type);
+        if (filterType === "整租") return t.indexOf("整租") !== -1 || t.indexOf("曼舍") !== -1;
+        return t.indexOf(filterType) !== -1;
       });
       if (!rooms.length) return;
       var prices = rooms.map(function(r){ return r.price; });
@@ -578,6 +587,14 @@ function focusStation(st, keepSearch){
   focusRing.style.opacity = 1;
   renderPanel(st);
   resetBtn.hidden = false;
+  if (!keepSearch && panel.scrollIntoView){
+    setTimeout(function(){
+      var rect = panel.getBoundingClientRect();
+      if (rect.top > window.innerHeight - 180){
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }, 120);
+  }
 }
 
 function resetView(){
@@ -634,7 +651,8 @@ function renderPanel(st){
         ? ("¥" + c.price.toLocaleString() + "/月")
         : ("¥" + c.price.toLocaleString() + " ~ ¥" + c.max_price.toLocaleString());
       var roomsHtml = c.rooms.map(function(r){
-        var isWhole = r.type && r.type.indexOf("整租") !== -1;
+        var rType = normType(r.type);
+        var isWhole = rType.indexOf("合租") === -1;
         var parts = [];
         if (r.area) parts.push(r.area + "㎡");
         if (r.face) parts.push("朝" + r.face);
@@ -644,7 +662,7 @@ function renderPanel(st){
         var searchUrl = "https://m.ziroom.com/SH/search?keywords=" + encodeURIComponent(c.name);
         return (
           '<div class="room-item">' +
-            '<span class="room-type' + (isWhole ? " whole" : "") + '">' + esc(r.type) + '</span>' +
+            '<span class="room-type' + (isWhole ? " whole" : "") + '">' + esc(rType) + '</span>' +
             '<span class="room-title">' + esc(r.name) + '</span>' +
             '<span class="room-meta">' + esc(parts.join(" · ")) + '</span>' +
             '<span class="room-price">¥' + r.price.toLocaleString() + '/月</span>' +
@@ -657,7 +675,7 @@ function renderPanel(st){
       }).join("");
 
       return (
-        '<li class="dp-comm' + (idx === 0 && comms.length <= 3 ? " open" : "") + '">' +
+        '<li class="dp-comm' + (idx === 0 ? " open" : "") + '">' +
           '<div class="dp-comm-row" role="button" tabindex="0">' +
             '<span class="dp-arrow">▶</span>' +
             '<span class="dp-cname">' + esc(c.name) + '</span>' +
